@@ -25,6 +25,7 @@ async def handle_build(
     user_message: str,
     catalog: dict,
     current_selections: dict | None = None,
+    history: list | None = None,
 ) -> dict:
     """Start a new build conversation — direct pipeline, no LangGraph."""
     session_id = str(uuid.uuid4())[:8]
@@ -35,6 +36,7 @@ async def handle_build(
         "catalog": catalog,
         "model_data": list(catalog.get("models", {}).values())[0] if catalog.get("models") else {},
         "current_selections": current_selections or {},
+        "history": history or [],
         "parsed_request": "",
         "budget": None,
         "catalog_context": "",

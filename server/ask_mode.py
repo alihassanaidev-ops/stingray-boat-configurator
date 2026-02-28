@@ -9,7 +9,7 @@ from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
 
 anthropic_client = AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-openai_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+openai_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY")) if os.getenv("OPENAI_API_KEY") else None
 
 
 def _build_catalog_context(catalog: dict, model_data: dict | None, selections: dict) -> str:
@@ -117,9 +117,10 @@ async def handle_ask(
         print(f"[ask_mode] Anthropic failed: {e}")
 
     # Fallback to OpenAI
-    try:
-        return await _ask_openai(system, message)
-    except Exception as e:
-        print(f"[ask_mode] OpenAI failed: {e}")
+    if openai_client:
+        try:
+            return await _ask_openai(system, message)
+        except Exception as e:
+            print(f"[ask_mode] OpenAI failed: {e}")
 
     return "I'm sorry, I'm having trouble connecting to my AI service right now. Please try again in a moment."

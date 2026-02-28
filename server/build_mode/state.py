@@ -23,6 +23,7 @@ class BuildState(TypedDict, total=False):
     catalog: dict
     model_data: dict
     current_selections: dict
+    history: list              # conversation history for context
 
     # Intent
     parsed_request: str

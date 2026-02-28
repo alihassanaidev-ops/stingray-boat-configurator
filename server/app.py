@@ -55,6 +55,7 @@ class BuildRequest(BaseModel):
     session_id: str | None = None
     current_selections: dict = {}
     answer: str | None = None              # answer to clarification / confirmation
+    history: list = []                     # conversation history for context
 
 class BuildResponse(BaseModel):
     session_id: str | None = None
@@ -100,6 +101,7 @@ async def build_endpoint(req: BuildRequest):
         user_message=req.message,
         catalog=CATALOG,
         current_selections=req.current_selections,
+        history=req.history,
     )
     return BuildResponse(**result)
 

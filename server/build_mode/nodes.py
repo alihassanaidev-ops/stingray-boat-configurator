@@ -10,7 +10,7 @@ from openai import AsyncOpenAI
 from .state import BuildState, ToolCall
 
 anthropic_client = AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-openai_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+openai_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY")) if os.getenv("OPENAI_API_KEY") else None
 
 # ── Models ────────────────────────────────────────────────────
 _ANTHROPIC_MODEL = "claude-sonnet-4-20250514"
@@ -48,7 +48,7 @@ async def _llm(system: str, user: str, expect_json: bool = False) -> str:
         print(f"[build] Anthropic failed: {e}")
 
     # Fallback to OpenAI
-    if text is None:
+    if text is None and openai_client:
         try:
             resp = await openai_client.chat.completions.create(
                 model=_OPENAI_MODEL,
@@ -61,7 +61,9 @@ async def _llm(system: str, user: str, expect_json: bool = False) -> str:
             text = resp.choices[0].message.content.strip()
         except Exception as e:
             print(f"[build] OpenAI also failed: {e}")
-            raise RuntimeError("Both AI providers failed. Please check your API keys.")
+
+    if text is None:
+        raise RuntimeError("All AI providers failed. Please check your API keys.")
 
     if expect_json:
         # Extract JSON from possible markdown code fences
@@ -171,9 +173,20 @@ RULES:
 - Only recommend options that exist in the catalog
 - If user wants cheapest/most affordable, pick lowest-price options
 - If user mentions a budget, stay within it
-- Propeller upgrades must match the selected engine manufacturer"""
+- Propeller upgrades must match the selected engine manufacturer
+- IMPORTANT: When conversation history is provided, use it to understand what the user is referring to. For example, if the last change was adding VX Sport and the user says "different color", change the VX Sport color — not the hull color.
+- Only return changes that differ from CURRENT SELECTIONS — do not re-select what is already selected"""
 
-    user = f"User wants: {state['parsed_request']}"
+    # Build user prompt with conversation history for context
+    history = state.get("history", [])
+    user = ""
+    if history:
+        user += "CONVERSATION HISTORY (most recent changes for context):\n"
+        for turn in history:
+            role = "User" if turn["role"] == "user" else "Assistant (applied)"
+            user += f"  {role}: {turn['content']}\n"
+        user += "\n"
+    user += f"User's NEW request: {state['parsed_request']}"
     if state.get("budget"):
         user += f"\nBudget: ${state['budget']:,}"
 
@@ -271,7 +284,8 @@ async def validate_rules(state: BuildState) -> dict:
 # ── Node 6: Apply ────────────────────────────────────────────
 async def apply_changes(state: BuildState) -> dict:
     """Apply confirmed changes to selections."""
-    selections = dict(state.get("current_selections", {}))
+    import copy
+    selections = copy.deepcopy(state.get("current_selections", {}))
     if "checkboxes" not in selections:
         selections["checkboxes"] = {}
 
@@ -292,7 +306,7 @@ async def apply_changes(state: BuildState) -> dict:
         }
 
         if gk in key_map:
-            if action in ("select",):
+            if action in ("select", "add"):
                 selections[key_map[gk]] = oid
             elif action in ("deselect", "remove"):
                 selections[key_map[gk]] = None

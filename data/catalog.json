@@ -86,10 +86,10 @@
       "section": "exterior",
       "type": "single_optional",
       "options": [
-        {"id": "vx-whtgray", "label": "VX Sport - White/Gray", "price": 830, "graphic": "vxsport_whtgray"},
-        {"id": "vx-whtred", "label": "VX Sport - White/Red", "price": 830, "graphic": "vxsport_whtred"},
-        {"id": "vx-blkgray", "label": "VX Sport - Black/Gray", "price": 830, "graphic": "vxsport_blkgray"},
-        {"id": "vx-blkred", "label": "VX Sport - Black/Red", "price": 830, "graphic": "vxsport_blkred"}
+        {"id": "vx-whtgray", "label": "VX Sport - White/Alloy Gray", "price": 440, "graphic": "vxsport_whtgray"},
+        {"id": "vx-whtred", "label": "VX Sport - White/Red", "price": 440, "graphic": "vxsport_whtred"},
+        {"id": "vx-blkgray", "label": "VX Sport - Black/Alloy Gray", "price": 440, "graphic": "vxsport_blkgray"},
+        {"id": "vx-blkred", "label": "VX Sport - Black/Red", "price": 440, "graphic": "vxsport_blkred"}
       ]
     },
     "engine": {

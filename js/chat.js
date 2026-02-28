@@ -23,6 +23,7 @@
     let mode = "ask";           // "ask" | "build"
     let sessionId = null;       // active build session
     let busy = false;
+    let buildHistory = [];      // conversation history for build mode context
 
     // ── Create mobile backdrop ────────────────
     const backdrop = document.createElement("div");
@@ -56,6 +57,7 @@
                 ? "Ask about boats, options, pricing…"
                 : "Describe your ideal boat setup…";
             sessionId = null;
+            buildHistory = [];
             confirmBar.classList.add("hidden");
         });
     });
@@ -121,7 +123,7 @@
     function applySelectionsToUI(sel) {
         if (!sel || typeof sel !== "object") return;
 
-        // Color swatches — click the swatch with matching data-id
+        // Color swatches — only click if not already selected (prevents toggle-off)
         const swatchMap = {
             whiteHull: "white-hull",
             hullSide: "hull-side",
@@ -132,28 +134,30 @@
         for (const [key, group] of Object.entries(swatchMap)) {
             if (sel[key]) {
                 const swatch = document.querySelector(`.option-swatches[data-group="${group}"] .swatch[data-id="${sel[key]}"]`);
-                if (swatch) swatch.click();
+                if (swatch && !swatch.classList.contains("selected")) swatch.click();
             }
         }
 
-        // Engine
+        // Engine (only click if not already selected)
         if (sel.engine) {
-            const engBtn = document.querySelector(`.engine-option[data-id="${sel.engine}"]`);
-            if (engBtn) engBtn.click();
+            const engBtn = document.querySelector(`.engine-options[data-group="engine"] .engine-option[data-id="${sel.engine}"]`);
+            if (engBtn && !engBtn.classList.contains("selected")) engBtn.click();
         }
 
-        // Trailer
+        // Trailer (only click if not already selected)
         if (sel.trailer) {
-            const tBtn = document.querySelector(`.trailer-option[data-id="${sel.trailer}"]`);
-            if (tBtn) tBtn.click();
+            const tBtn = document.querySelector(`.engine-options[data-group="trailer"] .engine-option[data-id="${sel.trailer}"]`);
+            if (tBtn && !tBtn.classList.contains("selected")) tBtn.click();
         }
 
-        // Checkboxes
+        // Checkboxes (data-id is on the parent .checkbox-option div, not on the input)
         if (sel.checkboxes) {
             for (const [id, checked] of Object.entries(sel.checkboxes)) {
-                const cb = document.querySelector(`.checkbox-option input[data-id="${id}"]`);
+                const wrapper = document.querySelector(`.checkbox-option[data-id="${id}"]`);
+                if (!wrapper) continue;
+                const cb = wrapper.querySelector('input[type="checkbox"]');
                 if (cb && cb.checked !== checked) {
-                    cb.closest(".checkbox-option").click();
+                    wrapper.click();
                 }
             }
         }
@@ -195,7 +199,7 @@
             const endpoint = sessionId ? `${API}/build` : `${API}/build`;
             const body = sessionId
                 ? { session_id: sessionId, answer: text }
-                : { message: text, current_selections: getCurrentSelections() };
+                : { message: text, current_selections: getCurrentSelections(), history: buildHistory };
 
             const res = await fetch(endpoint, {
                 method: "POST",
@@ -214,6 +218,15 @@
                 html += changesCard(data.proposed_changes);
             }
             addMsg("bot", html);
+
+            // Track conversation history for context
+            buildHistory.push({ role: "user", content: text });
+            if (data.proposed_changes && data.proposed_changes.length) {
+                const summary = data.proposed_changes.map(c => `${c.action} ${c.label || c.option_id} (${c.group_key})`).join(", ");
+                buildHistory.push({ role: "assistant", content: summary });
+            }
+            // Keep last 6 turns max
+            if (buildHistory.length > 12) buildHistory = buildHistory.slice(-12);
 
             // If applied, update the UI
             if (data.applied && data.final_selections) {
