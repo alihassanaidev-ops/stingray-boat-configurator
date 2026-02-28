@@ -518,6 +518,20 @@
     function setLayerImage(layerId, url) {
         var el = document.getElementById(layerId);
         if (!el) { console.warn('[Configurator] Layer not found:', layerId); return; }
+        
+        // Skip reloading if the image is already correct
+        var currentSrc = el.getAttribute('src');
+        if (url && currentSrc === url) {
+            el.style.display = 'block';
+            el.style.opacity = '1';
+            return;
+        }
+        
+        // Skip reloading if we're turning it off and it's already off
+        if (!url && (!currentSrc || currentSrc === '' || el.style.display === 'none')) {
+            return;
+        }
+
         if (url) {
             // Preload then swap with fade transition
             var img = new Image();
